@@ -1,6 +1,63 @@
 import { Mail, Phone, MapPin } from "lucide-react";
+import { useContactUsQuery, Query } from "../../hooks/useContactUsQuery"
+import { ChangeEvent, useState } from "react";
+
 
 const Contact = () => {
+  const [queryData, setQueryData] = useState<Query>({
+    contactname: "",
+    email: "",
+    query: ""
+  });
+
+  const [errorMessage, setErrorMessage] = useState("");
+
+  const { mutate, isPending, error } = useContactUsQuery();
+
+  const sanitizeName = (value: string) =>
+    value.replace(/[^a-zA-Z\s'-]/g, "");
+
+  const sanitizeEmail = (value: string) =>
+    value.replace(/[^a-zA-Z0-9@._+-]/g, "");
+
+  const sanitizeQuery = (value: string) =>
+    value.replace(/[<>]/g, "");
+
+  const changeHandler = (e: React.ChangeEvent<
+    HTMLInputElement | HTMLTextAreaElement>) => {
+    const { name, value } = e.target
+    const sanitizers: Record<keyof Query, (value: string) => string> = {
+      contactname: sanitizeName,
+      email: sanitizeEmail,
+      query: sanitizeQuery,
+    };
+    setQueryData((prev) => ({ ...prev, [name]:sanitizers[name as keyof Query](value)}))
+  }
+
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+
+    if (
+      !queryData.contactname.trim() ||
+      !queryData.email.trim() ||
+      !queryData.query.trim()
+    ) {
+      setErrorMessage("Please fill in all fields.");
+      return;
+    }
+
+    setErrorMessage("");
+
+    mutate(queryData, {
+      onSuccess: () => {
+        setQueryData({ contactname: "", email: "", query: "" });
+      },
+      onError: () => {
+        setErrorMessage("Failed to send your message. Please try again.");
+      },
+    });
+  };
+
   return (
     <div className="bg-gray-50 min-h-screen">
 
@@ -48,7 +105,7 @@ const Contact = () => {
             Send us a Message
           </h2>
 
-          <form className="space-y-5">
+          <form className="space-y-5" onSubmit={handleSubmit}>
             <div>
               <label className="block text-sm mb-2 font-medium">
                 Full Name
@@ -56,6 +113,10 @@ const Contact = () => {
               <input
                 type="text"
                 placeholder="Your name"
+                name="contactname"
+                value={queryData?.contactname}
+                onChange={changeHandler}
+                required
                 className="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-indigo-500 outline-none"
               />
             </div>
@@ -67,6 +128,10 @@ const Contact = () => {
               <input
                 type="email"
                 placeholder="Your email"
+                name="email"
+                value={queryData?.email}
+                onChange={changeHandler}
+                required
                 className="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-indigo-500 outline-none"
               />
             </div>
@@ -78,15 +143,32 @@ const Contact = () => {
               <textarea
                 rows={4}
                 placeholder="Your message"
+                name="query"
+                value={queryData?.query}
+                onChange={changeHandler}
+                required
                 className="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-indigo-500 outline-none"
               />
             </div>
 
+            {errorMessage && (
+              <p role="alert" className="text-red-600 text-sm">
+                {errorMessage}
+              </p>
+            )}
+
+            {error && !errorMessage && (
+              <p role="alert" className="text-red-600 text-sm">
+                {error.message}
+              </p>
+            )}
+
             <button
               type="submit"
-              className="w-full bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700 transition"
+              disabled={isPending}
+              className="w-full bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700 disabled:opacity-60 transition"
             >
-              Send Message
+              {isPending ? "Sending..." : "Send Message"}
             </button>
           </form>
         </div>

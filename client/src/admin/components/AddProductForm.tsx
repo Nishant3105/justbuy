@@ -592,7 +592,7 @@ const AddProductForm = ({ initialData, onCancel, onSave }: AddProductFormProps) 
                     <button
                         disabled={user?.role !== "admin"}
                         type="submit"
-                        className={user?.role !=="admin" ? `rounded-lg bg-black px-6 py-2 text-white` : `rounded-lg bg-black px-6 py-2 text-white cursor-not-allowed`}
+                        className={user?.role !=="admin" ? `rounded-lg bg-black px-6 py-2 text-white cursor-not-allowed` : `rounded-lg bg-black px-6 py-2 text-white`}
                     >
                         Save Product
                     </button>

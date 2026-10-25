@@ -33,9 +33,70 @@ const getDashboardStats = async (req, res) => {
 
 const getAllOrders = async (req, res) => {
   try {
-    const orders = await Order.find()
-      .populate("items.product", "name price mainImage")
-      .sort({ createdAt: -1 });
+    const orders = await Order.aggregate([
+      {
+        $sort: { createdAt: -1 }
+      },
+      {
+        $lookup: {
+          from: "products",
+          let: {
+            productIds: "$items.product"
+          },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $in: ["$_id", "$$productIds"]
+                }
+              }
+            },
+            {
+              $project: {
+                name: 1,
+                price: 1,
+                mainImage: 1
+              }
+            }
+          ],
+          as: "products"
+        }
+      },
+      {
+        $project: {
+          user: 1,
+          total: { $divide: ["$total", 100] },
+          items: {
+            $map: {
+              input: "$items",
+              as: "item",
+              in: {
+                $mergeObjects: [
+                  "$$item",
+                  {
+                    price: { $divide: ["$$item.price", 100] },
+                    product: {
+                      $arrayElemAt: [
+                        {
+                          $filter: {
+                            input: "$products",
+                            as: "product",
+                            cond: {
+                              $eq: ["$$product._id", "$$item.product"]
+                            }
+                          }
+                        },
+                        0
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    ]);
 
     res.json({ orders });
   } catch (err) {

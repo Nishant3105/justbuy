@@ -1,7 +1,7 @@
 const router = require("express").Router();
 const { summary, revenue, orders,
   users, paymentStatus, orderStatus,
-  topProducts, categorySales, recentOrders } = require("../modules/admin/admin.analytics.controller");
+  topProducts, categorySales, recentOrders, createQuery} = require("../modules/admin/admin.analytics.controller");
 
 router.get("/summary", summary);
 
@@ -20,6 +20,9 @@ router.get("/top-products", topProducts);
 router.get("/category-sales", categorySales);
 
 router.get("/recent-orders", recentOrders);
+
+router.post("/create-query", createQuery);
+
 
 
 module.exports = router;
